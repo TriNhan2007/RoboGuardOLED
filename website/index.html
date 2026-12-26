@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoboGuard OLED — Trợ Lý Kỷ Luật & Đồng Hành AI Trên Windows</title>
+  <meta name="description" content="Phần mềm desktop Windows offline-first giúp giữ tập trung, chặn xao nhãng, nghe nhạc offline, chơi 11 game OLED, chống trộm Camera AI và quản lý lịch trình chuyên nghiệp." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-dot"></span>
+        <span>RoboGuard <strong>OLED</strong></span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Tính năng</a>
+        <a href="#showcase">Trải nghiệm</a>
+        <a href="#specs">Hiệu năng</a>
+        <a href="#versions">Phiên bản</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a href="#download" class="nav-cta">⬇ Tải v22.12.26</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero container">
+      <div class="badge-pill">
+        <span class="pulse"></span>
+        Bản phát hành chính thức <strong>v22.12.26</strong> • 100% Offline-First
+      </div>
+
+      <h1>Người bạn đồng hành OLED<br /><span class="gradient-text">giữ tập trung & bảo vệ laptop của bạn</span></h1>
+      <p class="hero-sub">
+        Ứng dụng Windows siêu nhẹ (~82 MB RAM, 1 file <code>.exe</code> duy nhất) kết hợp Robot OLED biểu cảm,
+        chặn xao nhãng thông minh, Lịch & Kế hoạch 10 năm, Kho nhạc Offline chuẩn Spotify,
+        11 trò chơi OLED, AI đóng vai người thân và Chống trộm Camera AI.
+      </p>
+
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="../RoboGuardOLED.exe" download="RoboGuardOLED.exe">
+          <span>⬇ Tải cho Windows (64-bit)</span>
+          <small>11.63 MB • v22.12.26</small>
+        </a>
+        <a class="btn btn-secondary" href="#showcase">Khám phá tính năng</a>
+      </div>
+
+      <!-- INTERACTIVE LIVE OLED PREVIEW -->
+      <div class="oled-stage" id="oledStage" title="Di chuột để mắt dõi theo • Nhấn vào mặt để đổi biểu cảm!">
+        <div class="oled-halo"></div>
+        <div class="oled-frame" id="oledFrame" data-mood="guard">
+          <div class="oled-badge">MOCHI • Cấp 5 • Ngày 30/365</div>
+          <div class="oled-eyes">
+            <div class="oled-eye" id="eyeL"></div>
+            <div class="oled-eye" id="eyeR"></div>
+          </div>
+          <div class="oled-mouth" id="oledMouth"></div>
+          <div class="oled-caption" id="oledCaption">Chạm vào mặt mình để thử các biểu cảm nhé!</div>
+        </div>
+        <div class="oled-dock">
+          <button type="button" class="dock-btn" data-mood="guard">Kế hoạch</button>
+          <button type="button" class="dock-btn active" data-mood="happy">Xem lịch</button>
+          <button type="button" class="dock-btn" data-mood="sleep">Thở sâu</button>
+        </div>
+        <p class="stage-hint">👆 Bản mô phỏng tương tác — di chuột & bấm vào mặt Robot OLED</p>
+      </div>
+
+      <div class="trust-strip">
+        <div class="trust-item"><strong>11.63 MB</strong><span>1 file .exe duy nhất</span></div>
+        <div class="trust-item"><strong>~82 MB</strong><span>RAM khi chạy nền</span></div>
+        <div class="trust-item"><strong>0%</strong><span>Gửi dữ liệu riêng tư lên server</span></div>
+        <div class="trust-item"><strong>224</strong><span>Giọng nữ nhúng sẵn (8 ngôn ngữ)</span></div>
+      </div>
+    </section>
+
+    <!-- CORE FEATURES -->
+    <section id="features" class="section container">
+      <div class="section-head">
+        <span class="eyebrow">TÍNH NĂNG TOÀN DIỆN</span>
+        <h2>Mọi công cụ kỷ luật & giải trí lành mạnh trong 1 cửa sổ</h2>
+        <p>Thiết kế nhẹ nhàng, tối ưu CPU/RAM cho laptop Windows 10/11 — không cần cài Python hay thư viện phụ trợ.</p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="card">
+          <div class="icon">🤖</div>
+          <h3>OLED Nổi & Paint Tức Thì</h3>
+          <p>4 nhân vật (Aura, Titan, Mochi, Zen), 365 hào quang, phụ kiện & huy hiệu đeo ngoài. Hỗ trợ <strong>Highlight dạ quang, vẽ tự do, tẩy</strong> ngay trên màn hình và nhắc uống nước bám theo khi kéo thả.</p>
+        </article>
+        <article class="card">
+          <div class="icon">🛡</div>
+          <h3>Canh Gác & Kỷ Luật Thông Minh</h3>
+          <p>Quét URL, tiêu đề & OCR toàn màn hình (bỏ qua khi màn hình đứng yên để giữ CPU ~0%). Có nút <strong>Bỏ thoát 1 ngày</strong> (+5.000 Đồng & +15% XP) và <strong>Canh gác Bật/Tắt</strong> (tắt -5.000 Đồng, cho âm tiền).</p>
+        </article>
+        <article class="card">
+          <div class="icon">📅</div>
+          <h3>Lịch, Kế Hoạch 10 Năm & Pomodoro</h3>
+          <p>Lịch tháng kiểu Google Calendar / taskbar (phân màu, ưu tiên, ⭐, nhắc 5p / 2 ngày / hằng ngày), Kế hoạch từ Hôm nay → 10 năm và Pomodoro kèm <strong>chuông ngũ cung Nhật Bản</strong>.</p>
+        </article>
+        <article class="card">
+          <div class="icon">🎵</div>
+          <h3>Kho Nhạc Offline Chuẩn Spotify</h3>
+          <p>Nghe không cần mạng, mở không khóa OLED nổi. Đồng bộ rõ <strong>Lặp: HẾT / 1 BÀI / TẮT</strong> & <strong>Trộn: BẬT / TẮT</strong>, nhớ đúng giây đang phát, playlist, ★ Bài tủ, Lyrics, tua ±5s & cắt nhạc.</p>
+        </article>
+        <article class="card">
+          <div class="icon">🎮</div>
+          <h3>11 Trò Chơi OLED (Có Pause & AI)</h3>
+          <p>Gồm Camera AI, Gõ chữ, Fruit Ninja, Alien, Flappy, Snake, 4096, Arkanoid và 3 game mới: <strong>Asteroid</strong>, <strong>Cờ Vua AI</strong> & <strong>Cờ Tướng AI</strong> (Minimax 3 độ khó, co giãn responsive, phím <code>P</code> Pause).</p>
+        </article>
+        <article class="card">
+          <div class="icon">🚨</div>
+          <h3>Chống Trộm Camera AI & Diệt Virus</h3>
+          <p>Webcam lưới 3×3 bù trừ độ sáng + kiểm tra đồng hướng (không báo nhầm khi người đi qua), hú còi cực đại khi máy bị nhấc. Kèm quét virus <strong>SHA-256</strong>, audit Startup & <strong>Cách ly file</strong>.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE SHOWCASE -->
+    <section id="showcase" class="section container">
+      <div class="section-head">
+        <span class="eyebrow">TRẢI NGHIỆM CHI TIẾT</span>
+        <h2>Xem nhanh các phân hệ nổi bật</h2>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="economy">💰 Kinh tế & Gacha</button>
+        <button class="tab-btn" data-tab="ai">🧠 AI & Học ngôn ngữ</button>
+        <button class="tab-btn" data-tab="security">🔒 Bảo mật & Dev Admin</button>
+        <button class="tab-btn" data-tab="shortcuts">⌨ Phím tắt nhanh</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-economy">
+        <div class="panel-grid">
+          <div>
+            <h3>Hệ thống tiền tệ 7 bậc & Gacha cân bằng</h3>
+            <p>Đạt mốc <strong>9.999</strong> tự động quy đổi lên bậc mới: <em>Đồng → Bạc → Vàng → Kim cương → Emerald → Ruby → Master Coin</em>. Các vật phẩm cao cấp yêu cầu xác nhận thành quả ngoài đời thật.</p>
+            <ul class="check-list">
+              <li>Tỷ lệ Gacha chuẩn: Common 55% • Uncommon 25% • Rare 12% • Epic 5.5% • Legendary 2% • Mythic 0.5%</li>
+              <li>Tích hợp <strong>lịch sử quay Gacha</strong> và vé <strong>Đóng băng chuỗi (Grace Mode)</strong></li>
+              <li>Xuất <strong>Thẻ Thành Tích PNG</strong> offline kèm mặt Robot OLED & hào quang hiện tại</li>
+            </ul>
+          </div>
+          <div class="mini-card">
+            <div class="mini-title">Bảng tỷ lệ Gacha thực tế</div>
+            <div class="rate-row"><span>Common</span><div class="bar"><i style="width:55%;background:#94a3b8"></i></div><strong>55%</strong></div>
+            <div class="rate-row"><span>Uncommon</span><div class="bar"><i style="width:25%;background:#22c55e"></i></div><strong>25%</strong></div>
+            <div class="rate-row"><span>Rare</span><div class="bar"><i style="width:12%;background:#38bdf8"></i></div><strong>12%</strong></div>
+            <div class="rate-row"><span>Epic</span><div class="bar"><i style="width:5.5%;background:#a855f7"></i></div><strong>5.5%</strong></div>
+            <div class="rate-row"><span>Legendary</span><div class="bar"><i style="width:2%;background:#facc15"></i></div><strong>2%</strong></div>
+            <div class="rate-row"><span>Mythic</span><div class="bar"><i style="width:0.5%;background:#fb7185"></i></div><strong>0.5%</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-ai">
+        <div class="panel-grid">
+          <div>
+            <h3>AI giả lập vai người thật & Học ngôn ngữ theo tuổi</h3>
+            <p>Đổi vai trò trực tiếp (<strong>Bạn thân, Bạn gái, Bố, Mẹ, Huấn luyện viên</strong>) để tâm sự sâu sắc, tự động nhớ cảm xúc từ nhật ký mỗi tối.</p>
+            <ul class="check-list">
+              <li>Gửi ảnh, video, PDF, ghi âm mic & kèm bản dịch tiếng Việt ngay trong ngoặc</li>
+              <li>Học <strong>Nhật, Hàn, Anh, Trung</strong> đủ 4 kỹ năng: Nghe, Nói (Chat AI), Đọc, Viết</li>
+              <li>Nhập độ tuổi để AI tự đề xuất lộ trình & thời lượng học phù hợp</li>
+            </ul>
+          </div>
+          <div class="mini-card">
+            <div class="mini-title">Hồ sơ vai trò AI có sẵn</div>
+            <div class="pill-wrap">
+              <span class="role-pill">🤝 Bạn thân</span>
+              <span class="role-pill">💗 Bạn gái</span>
+              <span class="role-pill">👨 Bố</span>
+              <span class="role-pill">👩 Mẹ</span>
+              <span class="role-pill">🏆 Huấn luyện viên</span>
+            </div>
+            <p class="mini-note">Hỗ trợ Gemini API & nhà cung cấp dự phòng OpenAI-compatible (tuỳ chọn, hoạt động offline ngay cả khi không nhập key).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-security">
+        <div class="panel-grid">
+          <div>
+            <h3>Bảo vệ dữ liệu cục bộ & Quản trị đa Dev</h3>
+            <p>Toàn bộ tiến trình lưu trong <code>%LOCALAPPDATA%\RoboGuardOLED\</code>, không tạo database online.</p>
+            <ul class="check-list">
+              <li>Save <code>recovery.json</code> mã hóa <strong>AES-256-CBC + HMAC-SHA256</strong> chống sửa thủ công</li>
+              <li>Auto-backup xoay vòng <strong>3 bản (.bak1, .bak2, .bak3)</strong> tự khôi phục khi mất điện</li>
+              <li><strong>Dev / Admin Panel</strong>: bắt buộc xác nhận Share màn hình giám sát, Admin duyệt patch, chặn code & mở khóa Dev tức thì</li>
+            </ul>
+          </div>
+          <div class="mini-card code-box">
+            <div class="mini-title">Envelope Bảo Mật Cục Bộ</div>
+            <pre><code>Format: RGV1:&lt;Base64(HMAC + IV + AES256)&gt;
+Backups: .bak1 → .bak2 → .bak3
+Quarantine: %LOCALAPPDATA%\RoboGuardOLED\quarantine\*.quar
+Mode: 100% Offline-First</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-shortcuts">
+        <div class="shortcut-grid">
+          <div class="sc-item"><kbd>Ctrl</kbd>+<kbd>Space</kbd><span>Quick Command Palette</span></div>
+          <div class="sc-item"><kbd>Alt</kbd>+<kbd>Q</kbd><span>Mở nhanh Command Palette</span></div>
+          <div class="sc-item"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd><span>Mở Chat Robot AI</span></div>
+          <div class="sc-item"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd><span>Chụp vùng màn hình hỏi AI</span></div>
+          <div class="sc-item"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd><span>Gia sư AI giải thích chữ bôi đen</span></div>
+          <div class="sc-item"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Q</kbd><span>Quét mã QR offline</span></div>
+          <div class="sc-item"><kbd>P</kbd><span>Tạm dừng / Tiếp tục game</span></div>
+          <div class="sc-item"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd><span>Bật / Tắt Im lặng</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERFORMANCE SPECS -->
+    <section id="specs" class="section container">
+      <div class="section-head">
+        <span class="eyebrow">HIỆU NĂNG & SO SÁNH</span>
+        <h2>Nhẹ như tiện ích hệ thống, mạnh như một hệ sinh thái</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tiêu chí</th>
+              <th class="hl">RoboGuard OLED (.NET 4 Native)</th>
+              <th>App Desktop nặng (Electron / Python bundle)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Dung lượng cài đặt</td><td class="hl"><strong>11.63 MB</strong> (1 file .exe)</td><td>150 – 450 MB</td></tr>
+            <tr><td>RAM khi chạy nền</td><td class="hl"><strong>~82 MB</strong></td><td>300 – 900 MB</td></tr>
+            <tr><td>CPU khi đọc/code tĩnh</td><td class="hl"><strong>~0%</strong> (bỏ qua khung hình tĩnh)</td><td>3 – 12% liên tục</td></tr>
+            <tr><td>Yêu cầu cài đặt</td><td class="hl">Bấm chạy ngay (Windows 10/11)</td><td>Cần runtime hoặc bộ cài phức tạp</td></tr>
+            <tr><td>Quyền riêng tư</td><td class="hl"><strong>100% cục bộ, AES-256 + HMAC</strong></td><td>Thường đẩy dữ liệu lên cloud</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD SECTION -->
+    <section id="download" class="section container">
+      <div class="download-box">
+        <div class="dl-left">
+          <span class="eyebrow">TẢI XUỐNG TRỰC TIẾP</span>
+          <h2>Sẵn sàng đồng hành cùng RoboGuard OLED v22.12.26</h2>
+          <p>Không quảng cáo • Không cài đặt rườm rà • Chỉ 1 file <code>RoboGuardOLED.exe</code> duy nhất với icon mặt Robot OLED.</p>
+          <div class="hash-row">
+            <span>SHA-256:</span>
+            <code id="sha256Val">1027906f4ff2d0766155446c3cff652d03a7a6e9ca2537875490de92935dd038</code>
+            <button type="button" class="copy-btn" id="copyHashBtn">Sao chép</button>
+          </div>
+          <ol class="steps">
+            <li>Bấm nút <strong>Tải RoboGuardOLED.exe</strong> bên cạnh (11.63 MB).</li>
+            <li>Đặt file vào thư mục cố định và nhấp đúp để khởi chạy.</li>
+            <li>Bấm nút <strong>Hướng dẫn</strong> trên màn hình chính để xem tour tương tác từng nút.</li>
+          </ol>
+        </div>
+        <div class="dl-right">
+          <div class="dl-card">
+            <div class="dl-ver">v22.12.26</div>
+            <div class="dl-meta">Windows 10 / 11 • 64-bit • Portable</div>
+            <a class="btn btn-primary btn-full" href="../RoboGuardOLED.exe" download="RoboGuardOLED.exe">
+              ⬇ Tải RoboGuardOLED.exe
+            </a>
+            <div class="dl-note">Đã kiểm thử tự động: 27/27 hạng mục PASS<br />Cập nhật: 25/12/2026</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VERSION HISTORY -->
+    <section id="versions" class="section container">
+      <div class="section-head">
+        <span class="eyebrow">LỊCH SỬ CẬP NHẬT</span>
+        <h2>Hành trình phát triển từ bản đầu tiên đến v22.12.26</h2>
+      </div>
+      <div id="version-list" class="timeline"></div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section container">
+      <div class="section-head">
+        <span class="eyebrow">CÂU HỎI THƯỜNG GẶP</span>
+        <h2>Giải đáp nhanh trước khi tải</h2>
+      </div>
+      <div class="faq-list">
+        <details open>
+          <summary>Ứng dụng có cần kết nối Internet để chạy không?</summary>
+          <p>Không. Mọi chức năng lõi (OLED nổi, bảo vệ màn hình OCR, Kho nhạc Offline, Lịch, Kế hoạch, Pomodoro, 11 Game, Quét virus SHA-256, mã hóa save) đều hoạt động 100% offline. Chỉ cần mạng khi bạn dùng Chat AI cloud hoặc tìm/tải bài hát mới từ YouTube.</p>
+        </details>
+        <details>
+          <summary>Windows SmartScreen hiện cảnh báo khi mở file .exe lần đầu?</summary>
+          <p>Vì đây là bản build độc lập chưa mua chứng chỉ ký số thương mại (EV Code Signing), Windows có thể hỏi xác nhận. Hãy đối chiếu mã <strong>SHA-256</strong> ở mục Tải xuống, sau đó chọn <em>More info → Run anyway</em>.</p>
+        </details>
+        <details>
+          <summary>Dữ liệu và nhạc đã tải được lưu ở đâu?</summary>
+          <p>Toàn bộ được lưu cục bộ tại <code>%LOCALAPPDATA%\RoboGuardOLED\</code>. Bạn có thể mở nhanh qua <strong>Tiện ích ▾ → Customize / Tự Mod</strong> để sao lưu hoặc tự chỉnh tài nguyên.</p>
+        </details>
+        <details>
+          <summary>Có bị báo nhầm khi dùng VS Code, Word hay Zoom không?</summary>
+          <p>Không. Các ứng dụng làm việc & học tập an toàn nằm trong whitelist tự động tạm ngưng quét ảnh/OCR. Ngoài ra Camera chống trộm dùng lưới 3×3 bù sáng + đồng hướng để không báo nhầm khi chỉ có người đi ngang qua.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container foot-inner">
+      <div class="brand"><span class="brand-dot"></span><span>RoboGuard <strong>OLED</strong></span></div>
+      <p>© 2026 RoboGuard OLED • 100% Offline-first • Bảo vệ tập trung & đồng hành cùng bạn mỗi ngày.</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast">Đã sao chép mã SHA-256!</div>
+  <script src="app.js"></script>
+</body>
+</html>
