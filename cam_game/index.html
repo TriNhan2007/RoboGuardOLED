@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoboGuard Camera Arena - Thử Thách Phản Xạ 5 Phút</title>
+  <style>
+    :root {
+      --bg: #070b12;
+      --surface: rgba(15, 23, 42, 0.84);
+      --border: rgba(56, 189, 248, 0.28);
+      --cyan: #00f0ff;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #04070d; color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    .stage {
+      position: relative; width: 100vw; height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at center, #0e172a 0%, #03060c 100%);
+    }
+    .video-wrap {
+      position: relative; width: 100%; height: 100%;
+      overflow: hidden; background: #000;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .video-layer {
+      position: relative; width: 100%; height: 100%;
+      transform-origin: center center;
+      transition: transform 0.22s ease, filter 0.25s ease;
+    }
+    .video-layer.mirrored { transform: scaleX(-1); }
+    .video-layer.studio-light video { filter: brightness(1.10) contrast(1.06) saturate(1.10); }
+    video, #arCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover;
+    }
+    #arCanvas { pointer-events: none; z-index: 2; }
+    .vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 3;
+      background: radial-gradient(circle at center, transparent 58%, rgba(2, 6, 14, 0.72) 100%);
+      box-shadow: inset 0 0 0 3px rgba(0, 240, 255, 0.14);
+      transition: box-shadow 0.18s ease;
+    }
+    .vignette.hit { box-shadow: inset 0 0 42px 8px rgba(16, 185, 129, 0.85); }
+    .vignette.miss { box-shadow: inset 0 0 42px 8px rgba(244, 63, 94, 0.78); }
+
+    /* Top Google-Meet-style floating HUD */
+    .top-bar {
+      position: absolute; top: 14px; left: 16px; right: 16px; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 8px 14px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      font-size: 13.5px; font-weight: 600;
+    }
+    .rec-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #ef4444; box-shadow: 0 0 10px #ef4444;
+      animation: pulse 1.4s infinite;
+    }
+    .rec-dot.ready { background: #10b981; box-shadow: 0 0 10px #10b981; animation: none; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .stat-group { display: flex; gap: 14px; align-items: center; }
+    .stat-val { font-variant-numeric: tabular-nums; font-weight: 800; }
+    .c-cyan { color: var(--cyan); }
+    .c-gold { color: #fbbf24; }
+    .c-emerald { color: #34d399; }
+    .c-amber { color: #fb923c; }
+
+    /* Challenge Card (Top-Center during active play) */
+    .challenge-dock {
+      position: absolute; top: 68px; left: 50%; transform: translateX(-50%); z-index: 11;
+      width: min(740px, calc(100vw - 32px));
+      padding: 14px 22px 16px; border-radius: 20px;
+      background: rgba(9, 14, 26, 0.86);
+      border: 2px solid rgba(0, 240, 255, 0.45);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65), 0 0 28px rgba(0, 240, 255, 0.14);
+      text-align: center;
+      display: none;
+    }
+    .challenge-dock.active { display: block; animation: popIn 0.22s ease; }
+    .challenge-dock.hit { border-color: #10b981; box-shadow: 0 0 36px rgba(16, 185, 129, 0.55); }
+    .challenge-dock.miss { border-color: #f43f5e; box-shadow: 0 0 36px rgba(244, 63, 94, 0.55); }
+    @keyframes popIn { from { transform: translate(-50%, -10px) scale(0.96); opacity: 0.2; } to { transform: translate(-50%, 0) scale(1); opacity: 1; } }
+
+    .challenge-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); margin-bottom: 6px;
+    }
+    .tier-badge {
+      padding: 2px 10px; border-radius: 999px; font-size: 11px;
+      background: rgba(0, 240, 255, 0.14); color: var(--cyan); border: 1px solid rgba(0, 240, 255, 0.35);
+    }
+    .tier-badge.t2 { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border-color: rgba(245, 158, 11, 0.45); }
+    .tier-badge.t3 { background: rgba(168, 85, 247, 0.20); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.5); }
+    .tier-badge.t4 { background: rgba(244, 63, 94, 0.22); color: #fda4af; border-color: rgba(244, 63, 94, 0.55); }
+
+    .challenge-title {
+      font-size: clamp(22px, 3.2vw, 32px); font-weight: 800; line-height: 1.22;
+      color: #ffffff; text-shadow: 0 2px 14px rgba(0, 240, 255, 0.35);
+      margin: 4px 0 8px;
+    }
+    .challenge-sub { font-size: 13.5px; color: #cbd5e1; margin-bottom: 10px; }
+    .bars-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; }
+    .bar-wrap { text-align: left; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
+    .bar-track { height: 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.10); overflow: hidden; }
+    .bar-fill-time { height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(90deg, #00f0ff, #38bdf8); transition: width 0.06s linear; }
+    .bar-fill-time.urgent { background: linear-gradient(90deg, #f43f5e, #fb923c); }
+    .bar-fill-hold { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.06s linear; }
+
+    /* Center Countdown / Start / Summary Overlays */
+    .center-overlay {
+      position: absolute; inset: 0; z-index: 15;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .countdown-num {
+      font-size: clamp(92px, 16vw, 170px); font-weight: 900;
+      color: var(--cyan);
+      text-shadow: 0 0 36px rgba(0, 240, 255, 0.8), 0 0 80px rgba(0, 240, 255, 0.4);
+      animation: countPop 0.85s ease;
+    }
+    @keyframes countPop { 0% { transform: scale(1.55); opacity: 0; } 35% { transform: scale(1); opacity: 1; } 100% { transform: scale(0.92); opacity: 0.9; } }
+
+    .modal-card {
+      pointer-events: auto;
+      width: min(560px, calc(100vw - 32px));
+      padding: 26px 28px; border-radius: 24px;
+      background: rgba(10, 15, 28, 0.90);
+      border: 1.5px solid rgba(0, 240, 255, 0.42);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+      text-align: center;
+    }
+    .modal-card h1 { margin: 0 0 10px; font-size: 24px; color: var(--cyan); }
+    .modal-card p { margin: 0 0 14px; font-size: 14px; line-height: 1.55; color: #cbd5e1; }
+    .feature-chips {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-bottom: 18px;
+    }
+    .chip {
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(148, 163, 184, 0.24); color: #e2e8f0;
+    }
+    .primary-btn {
+      border: none; border-radius: 14px; padding: 13px 26px; font-size: 15.5px; font-weight: 800;
+      cursor: pointer; color: #031118;
+      background: linear-gradient(135deg, #00f0ff, #10b981);
+      box-shadow: 0 8px 26px rgba(0, 240, 255, 0.35);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .primary-btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .primary-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .secondary-btn {
+      border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 14px; padding: 11px 18px;
+      font-size: 14px; font-weight: 700; cursor: pointer; color: #e2e8f0;
+      background: rgba(30, 41, 59, 0.85);
+    }
+
+    /* Live AI Telemetry + Google Meet Floating Bottom Control Bar */
+    .bottom-dock {
+      position: absolute; bottom: 16px; left: 16px; right: 16px; z-index: 12;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .telemetry-pill {
+      pointer-events: auto;
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(7, 11, 20, 0.82); border: 1px solid rgba(148, 163, 184, 0.22);
+      font-size: 12.5px; color: #cbd5e1; backdrop-filter: blur(8px);
+      max-width: calc(100vw - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .meet-controls {
+      pointer-events: auto;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+      padding: 9px 14px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+    .ctrl-btn {
+      border: none; border-radius: 999px; padding: 9px 14px;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      color: #f1f5f9; background: rgba(51, 65, 85, 0.72);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .ctrl-btn:hover { background: rgba(71, 85, 105, 0.9); transform: translateY(-1px); }
+    .ctrl-btn.on { background: rgba(0, 184, 212, 0.26); border: 1px solid rgba(0, 240, 255, 0.5); color: #67e8f9; }
+    .ctrl-btn.danger { background: rgba(220, 38, 38, 0.85); color: #fff; }
+    .ctrl-btn.gold { background: rgba(217, 119, 6, 0.88); color: #fff; }
+    .summary-stats {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 14px 0 18px;
+    }
+    .sum-box {
+      padding: 10px; border-radius: 14px; background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .sum-box small { display: block; color: var(--muted); font-size: 11.5px; margin-bottom: 3px; }
+    .sum-box b { font-size: 20px; }
+    .toast-float {
+      position: absolute; top: 52%; left: 50%; transform: translate(-50%, -50%);
+      z-index: 16; pointer-events: none;
+      font-size: 28px; font-weight: 900; color: #34d399;
+      text-shadow: 0 4px 22px rgba(16, 185, 129, 0.85);
+      opacity: 0; transition: opacity 0.15s ease, transform 0.35s ease;
+    }
+    .toast-float.show { opacity: 1; transform: translate(-50%, -95%); }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="video-wrap">
+      <div id="videoLayer" class="video-layer mirrored studio-light">
+        <video id="webcam" autoplay playsinline muted></video>
+        <canvas id="arCanvas"></canvas>
+      </div>
+      <div id="vignette" class="vignette"></div>
+      <div id="qrAimBox" style="display:none;position:absolute;inset:0;z-index:4;pointer-events:none;align-items:center;justify-content:center;">
+        <div style="width:min(320px,62vw);height:min(320px,62vw);border:3px dashed #00f0ff;border-radius:22px;box-shadow:0 0 28px rgba(0,240,255,0.35),inset 0 0 0 2000px rgba(0,0,0,0.32);"></div>
+      </div>
+    </div>
+
+    <div class="top-bar">
+      <div class="hud-pill">
+        <span id="camDot" class="rec-dot"></span>
+        <span id="hudCamStatus">Đang bật Camera HD & Mô hình AI...</span>
+      </div>
+      <div id="gameStatsPill" class="hud-pill stat-group">
+        <span>⏱ <span id="hudSessionTimer" class="stat-val c-cyan">05:00</span></span>
+        <span>🏆 <span id="hudScore" class="stat-val">0</span> điểm</span>
+        <span>🔥 x<span id="hudCombo" class="stat-val c-amber">0</span></span>
+        <span>💰 +<span id="hudGold" class="stat-val c-gold">0</span> Gold</span>
+      </div>
+    </div>
+
+    <div id="challengeDock" class="challenge-dock">
+      <div class="challenge-meta">
+        <span id="tierBadge" class="tier-badge">CẤP 1 • KHỞI ĐỘNG</span>
+        <span id="roundLabel">Câu #1 • +10 điểm</span>
+      </div>
+      <div id="challengeTitle" class="challenge-title">Chuẩn bị...</div>
+      <div id="challengeSub" class="challenge-sub">Nhìn thẳng vào camera</div>
+      <div class="bars-grid">
+        <div class="bar-wrap">
+          <div class="bar-label"><span>⏳ Thời gian còn lại</span><span id="timeLeftTxt">6.5s</span></div>
+          <div class="bar-track"><div id="timeBar" class="bar-fill-time"></div></div>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar-label"><span>🎯 Độ khớp tư thế</span><span id="holdPctTxt">0%</span></div>
+          <div class="bar-track"><div id="holdBar" class="bar-fill-hold"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toastFloat" class="toast-float">+10 🏆</div>
+
+    <div id="centerOverlay" class="center-overlay">
+      <div id="startCard" class="modal-card">
+        <h1>📹 RoboGuard Camera Arena</h1>
+        <p id="startDesc">
+          Camera HD mượt như Google Meet kèm nhận diện <b>Khuôn mặt & Bàn tay AI</b> theo thời gian thực!
+          Làm theo các động tác & combo trên màn hình trong <b>5 phút</b> — càng về sau càng nhanh, càng khó, thưởng Gold trực tiếp về RoboGuard OLED!
+        </p>
+        <div class="feature-chips">
+          <span class="chip">⏱ Đếm ngược 3-2-1</span>
+          <span class="chip">🔄 Quay đầu 4 hướng</span>
+          <span class="chip">😮 Há miệng / Cười / Nháy mắt</span>
+          <span class="chip">👋 Vẫy tay Trái / Phải</span>
+          <span class="chip">✌️ 2 ngón / 👍 Ngón cái / 🖐 / ✊</span>
+          <span class="chip">⚡ Combo tăng tốc 5 phút</span>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button id="btnStartGame" class="primary-btn" disabled>⏳ Đang tải AI...</button>
+        </div>
+        <p id="errBanner" style="color:#fda4af;margin-top:12px;margin-bottom:0;font-size:12.5px;display:none;"></p>
+      </div>
+
+      <div id="countdownBox" class="countdown-num" style="display:none;">3</div>
+
+      <div id="summaryCard" class="modal-card" style="display:none;">
+        <h1>🎉 Hoàn Thành Thử Thách Camera!</h1>
+        <p id="sumSubtitle">Phản xạ và khả năng làm chủ cơ thể cực đỉnh!</p>
+        <div class="summary-stats">
+          <div class="sum-box"><small>Tổng điểm</small><b id="sumScore" class="c-cyan">0</b></div>
+          <div class="sum-box"><small>Thưởng nhận được</small><b id="sumGold" class="c-gold">+0 Gold</b></div>
+          <div class="sum-box"><small>Động tác chính xác</small><b id="sumCorrect" class="c-emerald">0</b></div>
+          <div class="sum-box"><small>Chuỗi Combo tối đa</small><b id="sumBestCombo" class="c-amber">0</b></div>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button id="btnPlayAgain" class="primary-btn">🔄 Chơi Lượt 5 Phút Mới</button>
+          <button id="btnCloseWindow" class="secondary-btn">✕ Đóng Cửa Sổ</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-dock">
+      <div id="telemetryPill" class="telemetry-pill">🤖 Đang khởi tạo camera & bộ theo dõi gương mặt/bàn tay...</div>
+      <div class="meet-controls">
+        <button id="btnCapPosture" class="ctrl-btn" style="display:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;">🪑 Chụp & Nhận xét tư thế học</button>
+        <button id="btnCapFree" class="ctrl-btn" style="display:none;background:linear-gradient(135deg,#00f0ff,#0284c7);color:#031118;">📸 Chụp & Hỏi AI tự do</button>
+        <button id="btnCapQr" class="ctrl-btn" style="display:none;background:linear-gradient(135deg,#00f0ff,#0d9488);color:#031118;">📷 Chụp & Quét mã QR</button>
+        <button id="btnCamToggle" class="ctrl-btn on">📹 Cam: Bật</button>
+        <button id="btnMirror" class="ctrl-btn on">🪞 Gương: Bật</button>
+        <button id="btnSwapHands" class="ctrl-btn">⇄ Tay T/P</button>
+        <button id="btnSkeleton" class="ctrl-btn on">✨ Khung AI: Bật</button>
+        <button id="btnStudio" class="ctrl-btn on">💡 Ánh sáng: Đẹp</button>
+        <button id="btnAudio" class="ctrl-btn on">🔊 Âm thanh: Bật</button>
+        <button id="btnFullscreen" class="ctrl-btn">⛶ Phóng to</button>
+        <button id="btnCancelCap" class="ctrl-btn danger" style="display:none;">✕ Đóng</button>
+        <button id="btnFinishEarly" class="ctrl-btn gold" style="display:none;">🏁 Dừng & Nhận Thưởng</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    const qs = new URLSearchParams(window.location.search);
+    const SESSION_TOKEN = qs.get('token') || '';
+    const APP_MODE = (qs.get('mode') || 'game').toLowerCase(); // game | capture | qr
+    const IS_SELF_TEST_PREVIEW = qs.get('preview') === '1';
+
+    const video = document.getElementById('webcam');
+    const canvas = document.getElementById('arCanvas');
+    const ctx = canvas.getContext('2d');
+    const videoLayer = document.getElementById('videoLayer');
+    const vignette = document.getElementById('vignette');
+    const camDot = document.getElementById('camDot');
+    const hudCamStatus = document.getElementById('hudCamStatus');
+    const hudSessionTimer = document.getElementById('hudSessionTimer');
+    const hudScore = document.getElementById('hudScore');
+    const hudCombo = document.getElementById('hudCombo');
+    const hudGold = document.getElementById('hudGold');
+    const challengeDock = document.getElementById('challengeDock');
+    const tierBadge = document.getElementById('tierBadge');
+    const roundLabel = document.getElementById('roundLabel');
+    const challengeTitle = document.getElementById('challengeTitle');
+    const challengeSub = document.getElementById('challengeSub');
+    const timeLeftTxt = document.getElementById('timeLeftTxt');
+    const timeBar = document.getElementById('timeBar');
+    const holdPctTxt = document.getElementById('holdPctTxt');
+    const holdBar = document.getElementById('holdBar');
+    const startCard = document.getElementById('startCard');
+    const countdownBox = document.getElementById('countdownBox');
+    const summaryCard = document.getElementById('summaryCard');
+    const btnStartGame = document.getElementById('btnStartGame');
+    const btnFinishEarly = document.getElementById('btnFinishEarly');
+    const telemetryPill = document.getElementById('telemetryPill');
+    const toastFloat = document.getElementById('toastFloat');
+    const errBanner = document.getElementById('errBanner');
+
+    let isMirrored = true;
+    let swapHandsManual = false;
+    let showSkeleton = true;
+    let studioLight = true;
+    let soundOn = true;
+    let camEnabled = true;
+    let stream = null;
+
+    let faceLandmarker = null;
+    let handLandmarker = null;
+    let modelsReady = false;
+    let lastVideoTime = -1;
+    let lastInferMs = 0;
+
+    // Live perceived state
+    const pose = {
+      faceVisible: false,
+      baseYaw: 0,
+      basePitch: 0.24,
+      calibrated: false,
+      yawSamples: [],
+      pitchSamples: [],
+      headDir: 'center', // left, right, up, down, center
+      mouthOpen: false,
+      smiling: false,
+      browsUp: false,
+      eyesClosed: false,
+      leftHand: null,   // { gesture, waveActive }
+      rightHand: null,  // { gesture, waveActive }
+      leftWavePts: [],
+      rightWavePts: [],
+      lastFaceLm: null,
+      lastHands: []
+    };
+
+    // Game State
+    const SESSION_DURATION_MS = 5 * 60 * 1000; // 5 minutes
+    let gamePhase = 'idle'; // idle | countdown | playing | summary
+    let sessionStartMs = 0;
+    let score = 0;
+    let correctCount = 0;
+    let combo = 0;
+    let bestCombo = 0;
+    let roundIndex = 0;
+    let currentChallenge = null;
+    let challengeStartMs = 0;
+    let challengeLimitMs = 6500;
+    let holdAccumMs = 0;
+    let lastTickMs = 0;
+    let lastChallengeId = '';
+    let rewardSubmitted = false;
+
+    // Audio Synthesizer (zero external assets)
+    let audioCtx = null;
+    function beep(freq, ms, type = 'sine', vol = 0.14) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + ms / 1000);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + ms / 1000);
+      } catch {}
+    }
+
+    function playSuccessChime(tier) {
+      const base = 520 + tier * 65;
+      beep(base, 110, 'triangle', 0.16);
+      setTimeout(() => beep(base * 1.25, 130, 'triangle', 0.16), 75);
+      setTimeout(() => beep(base * 1.5, 180, 'sine', 0.15), 145);
+    }
+
+    function playMissBuzz() {
+      beep(210, 140, 'sawtooth', 0.10);
+      setTimeout(() => beep(165, 190, 'sawtooth', 0.09), 110);
+    }
+
+    // Utility geometry
+    function dist2(a, b) {
+      const dx = a.x - b.x, dy = a.y - b.y;
+      return Math.hypot(dx, dy);
+    }
+
+    function classifyHandGesture(lm) {
+      const w = lm[0];
+      const palm = dist2(lm[0], lm[9]) || 0.05;
+      const indexUp = dist2(lm[8], w) > dist2(lm[6], w) * 1.14 && dist2(lm[8], lm[5]) > dist2(lm[6], lm[5]) * 1.14;
+      const middleUp = dist2(lm[12], w) > dist2(lm[10], w) * 1.14 && dist2(lm[12], lm[9]) > dist2(lm[10], lm[9]) * 1.14;
+      const ringUp = dist2(lm[16], w) > dist2(lm[14], w) * 1.14 && dist2(lm[16], lm[13]) > dist2(lm[14], lm[13]) * 1.14;
+      const pinkyUp = dist2(lm[20], w) > dist2(lm[18], w) * 1.14 && dist2(lm[20], lm[17]) > dist2(lm[18], lm[17]) * 1.14;
+      const thumbExt = dist2(lm[4], lm[17]) > dist2(lm[3], lm[17]) * 1.12 && dist2(lm[4], lm[5]) > palm * 0.42;
+      const thumbUpDir = lm[4].y < lm[3].y - palm * 0.18 && lm[4].y < lm[5].y;
+
+      const fingersCount = (indexUp ? 1 : 0) + (middleUp ? 1 : 0) + (ringUp ? 1 : 0) + (pinkyUp ? 1 : 0);
+
+      if (fingersCount === 0 && thumbExt && thumbUpDir) return { code: 'THUMBS_UP', label: '👍 Ngón cái' };
+      if (fingersCount === 0 && !thumbExt) return { code: 'FIST', label: '✊ Nắm đấm' };
+      if (indexUp && middleUp && !ringUp && !pinkyUp) return { code: 'PEACE', label: '✌️ 2 ngón' };
+      if (indexUp && !middleUp && !ringUp && !pinkyUp) return { code: 'ONE', label: '☝️ 1 ngón' };
+      if (indexUp && !middleUp && !ringUp && pinkyUp) return { code: 'ROCK', label: '🤘 Rock' };
+      if (fingersCount >= 4) return { code: 'OPEN', label: '🖐 Xòe tay' };
+      if (fingersCount === 3 && !pinkyUp) return { code: 'THREE', label: '🤟 3 ngón' };
+      return { code: 'HAND', label: '✋ Đưa tay' };
+    }
+
+    function updateWaveTracker(arr, x, nowMs) {
+      arr.push({ x, t: nowMs });
+      while (arr.length > 0 && nowMs - arr[0].t > 950) arr.shift();
+      if (arr.length < 5) return false;
+      let totalDx = 0;
+      let reversals = 0;
+      let lastDir = 0;
+      let minX = 1, maxX = 0;
+      for (let i = 1; i < arr.length; i++) {
+        const dx = arr[i].x - arr[i - 1].x;
+        if (Math.abs(dx) > 0.008) {
+          totalDx += Math.abs(dx);
+          const dir = dx > 0 ? 1 : -1;
+          if (lastDir !== 0 && dir !== lastDir) reversals++;
+          lastDir = dir;
+        }
+        if (arr[i].x < minX) minX = arr[i].x;
+        if (arr[i].x > maxX) maxX = arr[i].x;
+      }
+      return (maxX - minX) > 0.065 && totalDx > 0.13 && reversals >= 1;
+    }
+
+    function anyHandMatches(pred) {
+      return (pose.leftHand && pred(pose.leftHand)) || (pose.rightHand && pred(pose.rightHand));
+    }
+
+    // Complete Escalating Challenge Catalog
+    const CHALLENGES = [
+      // TIER 1: Single clear actions
+      { id: 'HEAD_LEFT', tier: 1, title: 'Quay đầu sang TRÁI ⬅️', sub: 'Quay rõ mặt về phía bên trái màn hình', holdMs: 260, check: () => pose.headDir === 'left' },
+      { id: 'HEAD_RIGHT', tier: 1, title: 'Quay đầu sang PHẢI ➡️', sub: 'Quay rõ mặt về phía bên phải màn hình', holdMs: 260, check: () => pose.headDir === 'right' },
+      { id: 'HEAD_UP', tier: 1, title: 'Ngẩng đầu nhìn LÊN TRÊN ⬆️', sub: 'Ngẩng cằm nhẹ hướng mắt lên trần', holdMs: 260, check: () => pose.headDir === 'up' },
+      { id: 'HEAD_DOWN', tier: 1, title: 'Cúi đầu nhìn XUỐNG DƯỚI ⬇️', sub: 'Cúi nhẹ đầu nhìn xuống bàn phím', holdMs: 260, check: () => pose.headDir === 'down' },
+      { id: 'MOUTH_OPEN', tier: 1, title: 'Há miệng thật TO 😮', sub: 'Mở rộng khẩu hình miệng trong tích tắc', holdMs: 250, check: () => pose.mouthOpen },
+      { id: 'WAVE_LEFT', tier: 1, title: 'Vẫy tay TRÁI 👋', sub: 'Đưa tay trái lên và vẫy qua lại', holdMs: 120, check: () => !!(pose.leftHand && pose.leftHand.wave) },
+      { id: 'WAVE_RIGHT', tier: 1, title: 'Vẫy tay PHẢI 👋', sub: 'Đưa tay phải lên và vẫy qua lại', holdMs: 120, check: () => !!(pose.rightHand && pose.rightHand.wave) },
+      { id: 'PEACE_LEFT', tier: 1, title: 'Tay TRÁI giơ 2 ngón ✌️', sub: 'Giơ ngón trỏ + ngón giữa bằng tay trái', holdMs: 280, check: () => !!(pose.leftHand && pose.leftHand.code === 'PEACE') },
+      { id: 'PEACE_RIGHT', tier: 1, title: 'Tay PHẢI giơ 2 ngón ✌️', sub: 'Giơ ngón trỏ + ngón giữa bằng tay phải', holdMs: 280, check: () => !!(pose.rightHand && pose.rightHand.code === 'PEACE') },
+      { id: 'THUMBS_ANY', tier: 1, title: 'Giơ Ngón Cái (Like 👍)', sub: 'Dùng tay trái hoặc phải đều được', holdMs: 280, check: () => anyHandMatches(h => h.code === 'THUMBS_UP') },
+      { id: 'OPEN_ANY', tier: 1, title: 'Xòe cả 5 ngón tay 🖐', sub: 'Giơ bàn tay mở rộng trước camera', holdMs: 280, check: () => anyHandMatches(h => h.code === 'OPEN') },
+      { id: 'ONE_ANY', tier: 1, title: 'Giơ 1 Ngón Trỏ lên ☝️', sub: 'Chỉ giơ duy nhất ngón trỏ', holdMs: 280, check: () => anyHandMatches(h => h.code === 'ONE') },
+      { id: 'FIST_ANY', tier: 1, title: 'Giơ Nắm Đấm ✊', sub: 'Nắm chặt các ngón tay trước camera', holdMs: 280, check: () => anyHandMatches(h => h.code === 'FIST') },
+
+      // TIER 2: Specific hands, facial expressions & double-hand
+      { id: 'THUMBS_LEFT', tier: 2, title: 'Tay TRÁI giơ Ngón Cái 👍', sub: 'Chú ý đúng tay TRÁI nha!', holdMs: 300, check: () => !!(pose.leftHand && pose.leftHand.code === 'THUMBS_UP') },
+      { id: 'THUMBS_RIGHT', tier: 2, title: 'Tay PHẢI giơ Ngón Cái 👍', sub: 'Chú ý đúng tay PHẢI nha!', holdMs: 300, check: () => !!(pose.rightHand && pose.rightHand.code === 'THUMBS_UP') },
+      { id: 'SMILE_BIG', tier: 2, title: 'Cười thật Tươi 😀', sub: 'Nở một nụ cười rạng rỡ với Camera', holdMs: 280, check: () => pose.smiling },
+      { id: 'BROWS_UP', tier: 2, title: 'Nhướn cao Lông Mày 😲', sub: 'Mở to mắt & nhướn lông mày ngạc nhiên', holdMs: 250, check: () => pose.browsUp },
+      { id: 'EYES_CLOSED', tier: 2, title: 'Nhắm chặt Hai Mắt 😑', sub: 'Nhắm cả hai mắt trong 0.3 giây', holdMs: 260, check: () => pose.eyesClosed },
+      { id: 'PEACE_BOTH', tier: 2, title: 'CẢ HAI TAY giơ 2 ngón ✌️✌️', sub: 'Đưa đồng thời 2 tay ký hiệu chữ V', holdMs: 280, check: () => !!(pose.leftHand && pose.leftHand.code === 'PEACE' && pose.rightHand && pose.rightHand.code === 'PEACE') },
+      { id: 'OPEN_BOTH', tier: 2, title: 'Giơ CẢ HAI TAY xòe 5 ngón 🙌', sub: 'Đưa cả 2 bàn tay mở rộng vào khung hình', holdMs: 280, check: () => !!(pose.leftHand && pose.leftHand.code === 'OPEN' && pose.rightHand && pose.rightHand.code === 'OPEN') },
+      { id: 'ROCK_ANY', tier: 2, title: 'Ký hiệu ROCK 🤘', sub: 'Giơ ngón trỏ + ngón út, gập 2 ngón giữa', holdMs: 280, check: () => anyHandMatches(h => h.code === 'ROCK') },
+      { id: 'HEAD_LEFT_MOUTH', tier: 2, title: 'Quay đầu TRÁI + Há miệng ⬅️😮', sub: 'Kết hợp đầu & khẩu hình cùng lúc', holdMs: 280, check: () => pose.headDir === 'left' && pose.mouthOpen },
+      { id: 'HEAD_RIGHT_MOUTH', tier: 2, title: 'Quay đầu PHẢI + Há miệng ➡️😮', sub: 'Quay phải đồng thời mở miệng', holdMs: 280, check: () => pose.headDir === 'right' && pose.mouthOpen },
+
+      // TIER 3: Cross-body combos (Head + Hand / Expression + Hand)
+      { id: 'HEAD_LEFT_PEACE_R', tier: 3, title: 'Quay đầu TRÁI + Tay PHẢI 2 ngón ⬅️✌️', sub: 'Phối hợp não trái-phải!', holdMs: 280, check: () => pose.headDir === 'left' && !!(pose.rightHand && pose.rightHand.code === 'PEACE') },
+      { id: 'HEAD_RIGHT_PEACE_L', tier: 3, title: 'Quay đầu PHẢI + Tay TRÁI 2 ngón ➡️✌️', sub: 'Quay phải đồng thời tay trái chữ V', holdMs: 280, check: () => pose.headDir === 'right' && !!(pose.leftHand && pose.leftHand.code === 'PEACE') },
+      { id: 'HEAD_UP_THUMBS', tier: 3, title: 'Ngẩng đầu LÊN + Ngón Cái ⬆️👍', sub: 'Ngẩng mặt lên và giơ nút Like!', holdMs: 260, check: () => pose.headDir === 'up' && anyHandMatches(h => h.code === 'THUMBS_UP') },
+      { id: 'HEAD_DOWN_OPEN_BOTH', tier: 3, title: 'Cúi đầu XUỐNG + Xòe 2 tay ⬇️🙌', sub: 'Cúi nhẹ đầu và giơ cả 2 bàn tay', holdMs: 260, check: () => pose.headDir === 'down' && !!(pose.leftHand && pose.leftHand.code === 'OPEN' && pose.rightHand && pose.rightHand.code === 'OPEN') },
+      { id: 'SMILE_PEACE', tier: 3, title: 'Cười Tươi 😀 + Giơ 2 Ngón ✌️', sub: 'Tạo dáng chụp ảnh cực chất!', holdMs: 260, check: () => pose.smiling && anyHandMatches(h => h.code === 'PEACE') },
+      { id: 'FIST_OPEN_SPLIT', tier: 3, title: 'Tay TRÁI Nắm ✊ + Tay PHẢI Xòe 🖐', sub: 'Một tay nắm, một tay xòe cùng lúc!', holdMs: 280, check: () => !!(pose.leftHand && pose.leftHand.code === 'FIST' && pose.rightHand && pose.rightHand.code === 'OPEN') },
+
+      // TIER 4: Max-speed Dual-hand + Triple Combos
+      { id: 'PEACE_L_WAVE_R', tier: 4, title: 'Tay TRÁI 2 ngón ✌️ + Tay PHẢI Vẫy 👋', sub: 'Tốc độ cao: giữ tay trái & vẫy tay phải!', holdMs: 120, check: () => !!(pose.leftHand && pose.leftHand.code === 'PEACE' && pose.rightHand && pose.rightHand.wave) },
+      { id: 'PEACE_R_WAVE_L', tier: 4, title: 'Tay PHẢI 2 ngón ✌️ + Tay TRÁI Vẫy 👋', sub: 'Giữ chữ V tay phải & vẫy tay trái!', holdMs: 120, check: () => !!(pose.rightHand && pose.rightHand.code === 'PEACE' && pose.leftHand && pose.leftHand.wave) },
+      { id: 'PEACE_L_THUMBS_R', tier: 4, title: 'Tay TRÁI 2 ngón ✌️ + Tay PHẢI Ngón cái 👍', sub: 'Hai tay hai ký hiệu khác nhau!', holdMs: 260, check: () => !!(pose.leftHand && pose.leftHand.code === 'PEACE' && pose.rightHand && pose.rightHand.code === 'THUMBS_UP') },
+      { id: 'THUMBS_BOTH_SMILE', tier: 4, title: 'CẢ 2 NGÓN CÁI 👍👍 + Cười Tươi 😀', sub: 'Double Like + Nụ cười tỏa nắng!', holdMs: 260, check: () => pose.smiling && !!(pose.leftHand && pose.leftHand.code === 'THUMBS_UP' && pose.rightHand && pose.rightHand.code === 'THUMBS_UP') },
+      { id: 'FIST_BOTH_MOUTH', tier: 4, title: '2 Nắm Đấm ✊✊ + Há Miệng 😮', sub: 'Combo siêu anh hùng tốc độ cao!', holdMs: 250, check: () => pose.mouthOpen && !!(pose.leftHand && pose.leftHand.code === 'FIST' && pose.rightHand && pose.rightHand.code === 'FIST') },
+      { id: 'HEAD_RIGHT_WAVE_L', tier: 4, title: 'Quay đầu PHẢI ➡️ + Vẫy Tay TRÁI 👋', sub: 'Phản xạ cực nhanh nào!', holdMs: 120, check: () => pose.headDir === 'right' && !!(pose.leftHand && pose.leftHand.wave) },
+      { id: 'HEAD_L_PEACE_L_MOUTH', tier: 4, title: 'Quay TRÁI ⬅️ + Tay TRÁI 2 ngón ✌️ + Há miệng 😮', sub: 'Combo 3 hành động cực gắt!', holdMs: 220, check: () => pose.headDir === 'left' && pose.mouthOpen && !!(pose.leftHand && pose.leftHand.code === 'PEACE') },
+      { id: 'EYES_CLOSED_THUMBS_BOTH', tier: 4, title: 'Nhắm Mắt 😑 + CẢ 2 NGÓN CÁI 👍👍', sub: 'Cảm nhận bằng đôi tay tốc độ!', holdMs: 220, check: () => pose.eyesClosed && !!(pose.leftHand && pose.leftHand.code === 'THUMBS_UP' && pose.rightHand && pose.rightHand.code === 'THUMBS_UP') },
+      { id: 'HEAD_UP_ROCK_MOUTH', tier: 4, title: 'Ngẩng Đầu ⬆️ + ROCK 🤘 + Há Miệng 😮', sub: 'Thể hiện khí chất siêu sao!', holdMs: 220, check: () => pose.headDir === 'up' && pose.mouthOpen && anyHandMatches(h => h.code === 'ROCK') },
+      { id: 'ONE_L_PEACE_R', tier: 4, title: 'Tay TRÁI 1 ngón ☝️ + Tay PHẢI 2 ngón ✌️', sub: 'Trái 1 - Phải 2 thật nhanh!', holdMs: 240, check: () => !!(pose.leftHand && pose.leftHand.code === 'ONE' && pose.rightHand && pose.rightHand.code === 'PEACE') },
+      { id: 'SMILE_PEACE_R_FIST_L', tier: 4, title: 'Cười 😀 + Trái Nắm ✊ + Phải 2 ngón ✌️', sub: 'Siêu combo 3 tầng!', holdMs: 220, check: () => pose.smiling && !!(pose.leftHand && pose.leftHand.code === 'FIST' && pose.rightHand && pose.rightHand.code === 'PEACE') }
+    ];
+
+    function calcGoldFromScore(sc, completedFull) {
+      if (sc <= 0) return 0;
+      return Math.max(1, Math.round(sc / 7) + (completedFull ? 15 : 0));
+    }
+
+    function pickNextChallenge(elapsedSessionMs) {
+      // Escalate allowed tiers aggressively + shrink time budget sharply
+      const progress = Math.min(1, elapsedSessionMs / SESSION_DURATION_MS);
+      let maxTier = 1;
+      if (progress >= 0.34 || roundIndex >= 9) maxTier = 4;
+      else if (progress >= 0.18 || roundIndex >= 5) maxTier = 3;
+      else if (progress >= 0.06 || roundIndex >= 2) maxTier = 2;
+
+      let pool = CHALLENGES.filter(c => c.tier <= maxTier && c.id !== lastChallengeId);
+      if (maxTier >= 2 && Math.random() < 0.85) {
+        const harder = pool.filter(c => c.tier >= Math.max(2, maxTier - 1));
+        if (harder.length > 0) pool = harder;
+      }
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      lastChallengeId = chosen.id;
+
+      // Max difficulty: tight reaction window 3.8s -> 1.3s
+      const baseLimit = 3800 - progress * 2000 - Math.min(900, combo * 75);
+      challengeLimitMs = Math.max(1300, Math.round(baseLimit + (chosen.tier - 1) * 110));
+      currentChallenge = chosen;
+      challengeStartMs = performance.now();
+      holdAccumMs = 0;
+
+      const pts = chosen.tier * 10 + Math.min(15, combo * 2);
+      tierBadge.className = 'tier-badge' + (chosen.tier > 1 ? (' t' + chosen.tier) : '');
+      const tierNames = ['', 'CẤP 1 • KHỞI ĐỘNG', 'CẤP 2 • TĂNG TỐC', 'CẤP 3 • COMBO', 'CẤP 4 • SIÊU TỐC'];
+      tierBadge.textContent = tierNames[chosen.tier];
+      roundLabel.textContent = `Câu #${roundIndex + 1} • +${pts} điểm • ${(challengeLimitMs / 1000).toFixed(1)}s`;
+      challengeTitle.textContent = chosen.title;
+      challengeSub.textContent = chosen.sub;
+      challengeDock.className = 'challenge-dock active';
+      holdBar.style.width = '0%';
+      holdPctTxt.textContent = '0%';
+    }
+
+    function showFloatToast(txt, color) {
+      toastFloat.textContent = txt;
+      toastFloat.style.color = color || '#34d399';
+      toastFloat.classList.add('show');
+      setTimeout(() => toastFloat.classList.remove('show'), 520);
+    }
+
+    function updateHud() {
+      hudScore.textContent = String(score);
+      hudCombo.textContent = String(combo);
+      hudGold.textContent = String(calcGoldFromScore(score, false));
+    }
+
+    async function finishGameSession(completedFull, gameOverReason) {
+      if (gamePhase !== 'playing') return;
+      gamePhase = gameOverReason ? 'gameover' : 'summary';
+      challengeDock.className = 'challenge-dock';
+      btnFinishEarly.style.display = 'none';
+
+      const sumTitle = document.querySelector('#summaryModal h2');
+      if (sumTitle) {
+        sumTitle.textContent = gameOverReason ? ('💥 GAME OVER — ' + gameOverReason) : '🎉 HOÀN THÀNH THỬ THÁCH!';
+      }
+
+      const elapsedSec = Math.round((performance.now() - sessionStartMs) / 1000);
+      const goldEarned = calcGoldFromScore(score, completedFull);
+
+      document.getElementById('sumScore').textContent = String(score);
+      document.getElementById('sumGold').textContent = `+${goldEarned} Gold`;
+      document.getElementById('sumCorrect').textContent = String(correctCount);
+      document.getElementById('sumBestCombo').textContent = `x${bestCombo}`;
+      document.getElementById('sumSubtitle').textContent = gameOverReason
+        ? `Thất bại ở ${Math.floor(elapsedSec / 60)}p${String(elapsedSec % 60).padStart(2, '0')}s (${gameOverReason}) — Thử lại để đạt điểm cao hơn!`
+        : (completedFull
+          ? 'Tuyệt vời! Bạn đã chinh phục trọn vẹn 5 phút thử thách Camera!'
+          : `Bạn đã dừng ở ${Math.floor(elapsedSec / 60)}p${String(elapsedSec % 60).padStart(2, '0')}s — Gold vẫn được cộng đầy đủ!`);
+
+      summaryCard.style.display = 'block';
+      if (!gameOverReason) playSuccessChime(3);
+
+      if (!rewardSubmitted && SESSION_TOKEN) {
+        rewardSubmitted = true;
+        try {
+          await fetch('/api/camgame/finish?token=' + encodeURIComponent(SESSION_TOKEN), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              score,
+              gold: goldEarned,
+              correct: correctCount,
+              bestCombo,
+              durationSec: elapsedSec,
+              completedFull
+            })
+          });
+        } catch {}
+      }
+    }
+
+    function startCountdownAndPlay() {
+      startCard.style.display = 'none';
+      summaryCard.style.display = 'none';
+      gamePhase = 'countdown';
+      score = 0; correctCount = 0; combo = 0; bestCombo = 0; roundIndex = 0;
+      lastChallengeId = ''; rewardSubmitted = false;
+      pose.yawSamples = []; pose.pitchSamples = []; pose.calibrated = false;
+      updateHud();
+
+      const steps = ['3', '2', '1', 'CHIẾN!'];
+      let idx = 0;
+      function showStep() {
+        if (idx >= steps.length) {
+          countdownBox.style.display = 'none';
+          // Finalize calibration if samples collected
+          if (pose.yawSamples.length > 0) {
+            pose.baseYaw = pose.yawSamples.reduce((a, b) => a + b, 0) / pose.yawSamples.length;
+            pose.basePitch = pose.pitchSamples.reduce((a, b) => a + b, 0) / pose.pitchSamples.length;
+            pose.calibrated = true;
+          }
+          gamePhase = 'playing';
+          sessionStartMs = performance.now();
+          lastTickMs = sessionStartMs;
+          btnFinishEarly.style.display = 'inline-block';
+          pickNextChallenge(0);
+          return;
+        }
+        countdownBox.textContent = steps[idx];
+        countdownBox.style.display = 'block';
+        countdownBox.style.color = idx === 3 ? '#10b981' : '#00f0ff';
+        countdownBox.style.animation = 'none';
+        void countdownBox.offsetWidth;
+        countdownBox.style.animation = 'countPop 0.82s ease';
+        beep(idx === 3 ? 880 : 520, idx === 3 ? 220 : 120, 'triangle', 0.18);
+        idx++;
+        setTimeout(showStep, idx === 4 ? 550 : 850);
+      }
+      showStep();
+    }
+
+    function drawLandmarks(faceLm, handsList) {
+      if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+        if (video.videoWidth > 0 && video.videoHeight > 0) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+        }
+      }
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!showSkeleton || canvas.width === 0) return;
+
+      const W = canvas.width, H = canvas.height;
+      if (faceLm) {
+        ctx.fillStyle = 'rgba(0, 240, 255, 0.72)';
+        // Draw key face contour + eyes + mouth points cleanly for sleek HUD feel (low overdraw)
+        const keyFaceIdx = [1, 10, 152, 234, 454, 33, 133, 362, 263, 13, 14, 61, 291, 70, 105, 300, 334];
+        for (let i = 0; i < keyFaceIdx.length; i++) {
+          const p = faceLm[keyFaceIdx[i]];
+          if (!p) continue;
+          ctx.beginPath();
+          ctx.arc(p.x * W, p.y * H, keyFaceIdx[i] === 1 ? 5.5 : 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Subtle nose direction vector line
+        const nose = faceLm[1];
+        const midEyeX = (faceLm[33].x + faceLm[263].x) * 0.5;
+        const midEyeY = (faceLm[33].y + faceLm[263].y) * 0.5;
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(midEyeX * W, midEyeY * H);
+        ctx.lineTo(nose.x * W, nose.y * H);
+        ctx.stroke();
+      }
+
+      const HAND_CONNS = [
+        [0,1],[1,2],[2,3],[3,4],
+        [0,5],[5,6],[6,7],[7,8],
+        [5,9],[9,10],[10,11],[11,12],
+        [9,13],[13,14],[14,15],[15,16],
+        [13,17],[17,18],[18,19],[19,20],[0,17]
+      ];
+      for (const h of handsList) {
+        ctx.strokeStyle = h.side === 'left' ? 'rgba(52, 211, 153, 0.85)' : 'rgba(251, 191, 36, 0.85)';
+        ctx.lineWidth = 3;
+        for (const [a, b] of HAND_CONNS) {
+          const pa = h.lm[a], pb = h.lm[b];
+          ctx.beginPath();
+          ctx.moveTo(pa.x * W, pa.y * H);
+          ctx.lineTo(pb.x * W, pb.y * H);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#ffffff';
+        for (let i = 0; i < h.lm.length; i++) {
+          ctx.beginPath();
+          ctx.arc(h.lm[i].x * W, h.lm[i].y * H, (i === 4 || i === 8 || i === 12 || i === 16 || i === 20) ? 5 : 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Floating upright AR tag next to wrist
+        const wx = h.lm[0].x * W;
+        const wy = Math.min(H - 18, h.lm[0].y * H + 24);
+        ctx.save();
+        ctx.translate(wx, wy);
+        if (isMirrored) ctx.scale(-1, 1);
+        ctx.font = 'bold 14px Segoe UI, sans-serif';
+        const tagText = (h.side === 'left' ? 'TRÁI • ' : 'PHẢI • ') + h.label;
+        const tw = ctx.measureText(tagText).width + 14;
+        ctx.fillStyle = 'rgba(7, 11, 20, 0.82)';
+        ctx.fillRect(-tw / 2, -13, tw, 22);
+        ctx.strokeStyle = h.side === 'left' ? '#34d399' : '#fbbf24';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-tw / 2, -13, tw, 22);
+        ctx.fillStyle = h.side === 'left' ? '#6ee7b7' : '#fde68a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tagText, 0, -2);
+        ctx.restore();
+      }
+    }
+
+    function processAiResults(faceRes, handRes, nowMs) {
+      // Face processing
+      pose.faceVisible = !!(faceRes && faceRes.faceLandmarks && faceRes.faceLandmarks.length > 0);
+      pose.lastFaceLm = pose.faceVisible ? faceRes.faceLandmarks[0] : null;
+      if (pose.faceVisible) {
+        const lm = pose.lastFaceLm;
+        const nose = lm[1], lCheek = lm[234], rCheek = lm[454], fore = lm[10], chin = lm[152];
+        const eyeMidY = (lm[33].y + lm[263].y) * 0.5;
+        const rawYaw = ((nose.x - lCheek.x) / Math.max(0.01, rCheek.x - lCheek.x)) - 0.5;
+        const rawPitch = (nose.y - eyeMidY) / Math.max(0.02, chin.y - fore.y);
+
+        if (gamePhase === 'countdown') {
+          pose.yawSamples.push(rawYaw);
+          pose.pitchSamples.push(rawPitch);
+        }
+
+        const yawDelta = rawYaw - pose.baseYaw;
+        const pitchDelta = rawPitch - pose.basePitch;
+        const perceivedYaw = isMirrored ? yawDelta : -yawDelta;
+
+        if (perceivedYaw > 0.13) pose.headDir = 'left';
+        else if (perceivedYaw < -0.13) pose.headDir = 'right';
+        else if (pitchDelta < -0.055 || rawPitch < 0.15) pose.headDir = 'up';
+        else if (pitchDelta > 0.065 || rawPitch > 0.33) pose.headDir = 'down';
+        else pose.headDir = 'center';
+
+        const bs = (faceRes.faceBlendshapes && faceRes.faceBlendshapes[0] && faceRes.faceBlendshapes[0].categories) || [];
+        const getBs = (name) => { const f = bs.find(c => c.categoryName === name); return f ? f.score : 0; };
+        const lipGap = (lm[14].y - lm[13].y) / Math.max(0.02, chin.y - fore.y);
+
+        pose.mouthOpen = getBs('jawOpen') > 0.34 || lipGap > 0.06;
+        pose.smiling = ((getBs('mouthSmileLeft') + getBs('mouthSmileRight')) * 0.5) > 0.40;
+        pose.browsUp = Math.max(getBs('browInnerUp'), (getBs('browOuterUpLeft') + getBs('browOuterUpRight')) * 0.5) > 0.36;
+        pose.eyesClosed = getBs('eyeBlinkLeft') > 0.42 && getBs('eyeBlinkRight') > 0.42;
+      } else {
+        pose.headDir = 'center';
+        pose.mouthOpen = false; pose.smiling = false; pose.browsUp = false; pose.eyesClosed = false;
+      }
+
+      // Hands processing
+      pose.leftHand = null;
+      pose.rightHand = null;
+      const drawnHands = [];
+      if (handRes && handRes.landmarks && handRes.landmarks.length > 0) {
+        for (let i = 0; i < handRes.landmarks.length; i++) {
+          const lm = handRes.landmarks[i];
+          const rawCat = (handRes.handedness && handRes.handedness[i] && handRes.handedness[i][0])
+            ? handRes.handedness[i][0].categoryName : '';
+          // Screen-consistent fallback + MediaPipe handedness
+          let side = rawCat.toLowerCase() === 'left' ? 'left' : (rawCat.toLowerCase() === 'right' ? 'right' : (lm[0].x > 0.5 ? 'left' : 'right'));
+          if (swapHandsManual) side = (side === 'left') ? 'right' : 'left';
+          const g = classifyHandGesture(lm);
+          const wave = side === 'left'
+            ? updateWaveTracker(pose.leftWavePts, lm[0].x, nowMs)
+            : updateWaveTracker(pose.rightWavePts, lm[0].x, nowMs);
+
+          const info = { code: g.code, label: g.label, wave };
+          if (side === 'left' && !pose.leftHand) pose.leftHand = info;
+          else if (side === 'right' && !pose.rightHand) pose.rightHand = info;
+          else if (!pose.leftHand) { side = 'left'; pose.leftHand = info; }
+          else if (!pose.rightHand) { side = 'right'; pose.rightHand = info; }
+
+          drawnHands.push({ side, lm, label: g.label });
+        }
+      }
+      pose.lastHands = drawnHands;
+      drawLandmarks(pose.lastFaceLm, pose.lastHands);
+
+      // Telemetry text
+      const dirMap = { left: '⬅️ Trái', right: '➡️ Phải', up: '⬆️ Lên', down: '⬇️ Xuống', center: 'Giữa' };
+      const faceExpr = pose.mouthOpen ? ' • 😮 Há miệng' : (pose.smiling ? ' • 😀 Cười' : (pose.browsUp ? ' • 😲 Nhướn mày' : (pose.eyesClosed ? ' • 😑 Nhắm mắt' : '')));
+      const lTxt = pose.leftHand ? (`Trái: ${pose.leftHand.label}${pose.leftHand.wave ? ' 👋Vẫy' : ''}`) : 'Trái: --';
+      const rTxt = pose.rightHand ? (`Phải: ${pose.rightHand.label}${pose.rightHand.wave ? ' 👋Vẫy' : ''}`) : 'Phải: --';
+      telemetryPill.textContent = pose.faceVisible
+        ? `👤 Đầu: ${dirMap[pose.headDir]}${faceExpr}   |   🖐 ${lTxt}   |   🤚 ${rTxt}`
+        : `👤 Hãy ngồi vào giữa khung hình sáng để AI bắt khuôn mặt & hai bàn tay rõ nhất!`;
+    }
+
+    function gameLoop(nowMs) {
+      requestAnimationFrame(gameLoop);
+      if (camEnabled && modelsReady && video.readyState >= 2 && video.currentTime !== lastVideoTime && (nowMs - lastInferMs) >= 32) {
+        lastVideoTime = video.currentTime;
+        lastInferMs = nowMs;
+        try {
+          const faceRes = faceLandmarker.detectForVideo(video, nowMs);
+          const handRes = handLandmarker.detectForVideo(video, nowMs);
+          processAiResults(faceRes, handRes, nowMs);
+        } catch {}
+      }
+
+      if (gamePhase === 'playing') {
+        const dt = Math.min(120, Math.max(0, nowMs - lastTickMs));
+        lastTickMs = nowMs;
+
+        const sessionElapsed = nowMs - sessionStartMs;
+        const sessionRemMs = Math.max(0, SESSION_DURATION_MS - sessionElapsed);
+        const sSec = Math.ceil(sessionRemMs / 1000);
+        hudSessionTimer.textContent = `${String(Math.floor(sSec / 60)).padStart(2, '0')}:${String(sSec % 60).padStart(2, '0')}`;
+        if (sessionRemMs <= 0) {
+          finishGameSession(true);
+          return;
+        }
+
+        if (currentChallenge) {
+          const chElapsed = nowMs - challengeStartMs;
+          const chRem = Math.max(0, challengeLimitMs - chElapsed);
+          timeLeftTxt.textContent = (chRem / 1000).toFixed(1) + 's';
+          const pctTime = Math.max(0, (chRem / challengeLimitMs) * 100);
+          timeBar.style.width = pctTime.toFixed(1) + '%';
+          timeBar.classList.toggle('urgent', pctTime < 32);
+
+          if (currentChallenge.check()) {
+            holdAccumMs += dt;
+          } else {
+            holdAccumMs = Math.max(0, holdAccumMs - dt * 1.4);
+          }
+          const holdPct = Math.min(100, Math.round((holdAccumMs / currentChallenge.holdMs) * 100));
+          holdBar.style.width = holdPct + '%';
+          holdPctTxt.textContent = holdPct + '%';
+
+          if (holdAccumMs >= currentChallenge.holdMs) {
+            combo++;
+            if (combo > bestCombo) bestCombo = combo;
+            correctCount++;
+            const gained = currentChallenge.tier * 10 + Math.min(15, (combo - 1) * 2);
+            score += gained;
+            roundIndex++;
+            updateHud();
+            playSuccessChime(currentChallenge.tier);
+            vignette.classList.add('hit');
+            challengeDock.classList.add('hit');
+            showFloatToast(`+${gained} 🏆 (x${combo})`, '#34d399');
+            setTimeout(() => vignette.classList.remove('hit'), 260);
+            pickNextChallenge(sessionElapsed);
+          } else if (chRem <= 0) {
+            playMissBuzz();
+            vignette.classList.add('miss');
+            showFloatToast('💥 GAME OVER!', '#fb7185');
+            finishGameSession(false, 'HẾT GIỜ PHẢN XẠ!');
+            return;
+          }
+        }
+      }
+    }
+
+    async function submitMeetCapture(actionName) {
+      if (!IS_SELF_TEST_PREVIEW && video.videoWidth <= 0) return;
+      try {
+        beep(720, 90, 'sine', 0.14);
+        const capCanvas = document.createElement('canvas');
+        const vw = video.videoWidth || 640;
+        const vh = video.videoHeight || 480;
+        const maxDim = 1280;
+        const sc = Math.min(1, maxDim / Math.max(vw, vh));
+        capCanvas.width = Math.max(1, Math.round(vw * sc));
+        capCanvas.height = Math.max(1, Math.round(vh * sc));
+        const cctx = capCanvas.getContext('2d');
+        if (actionName !== 'qr' && isMirrored) {
+          cctx.translate(capCanvas.width, 0);
+          cctx.scale(-1, 1);
+        }
+        if (studioLight) cctx.filter = 'brightness(1.08) contrast(1.05) saturate(1.08)';
+        if (video.videoWidth > 0) cctx.drawImage(video, 0, 0, capCanvas.width, capCanvas.height);
+
+        const blob = await new Promise(resolve => capCanvas.toBlob(resolve, 'image/jpeg', 0.88));
+        if (blob && SESSION_TOKEN) {
+          await fetch('/api/camcapture/submit?token=' + encodeURIComponent(SESSION_TOKEN) + '&action=' + encodeURIComponent(actionName), {
+            method: 'POST',
+            headers: { 'Content-Type': 'image/jpeg' },
+            body: blob
+          });
+        }
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        hudCamStatus.textContent = '✓ Đã gửi ảnh về RoboGuard Chat!';
+        telemetryPill.textContent = '✓ Đã chụp xong — Đang chuyển về RoboGuard OLED...';
+        setTimeout(() => window.close(), 220);
+      } catch (err) {
+        errBanner.style.display = 'block';
+        errBanner.textContent = 'Lỗi khi chụp ảnh: ' + (err.message || err);
+      }
+    }
+
+    async function acquireCameraStream() {
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, facingMode: 'user' },
+          audio: false
+        });
+      } catch (firstErr) {
+        return await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+    }
+
+    async function initCameraAndModels() {
+      const isCaptureUi = (APP_MODE === 'capture' || APP_MODE === 'qr');
+      if (isCaptureUi) {
+        document.title = APP_MODE === 'qr' ? 'RoboGuard Camera Arena - Quét QR HD (Google Meet)' : 'RoboGuard Camera Arena - Camera AI HD (Google Meet)';
+        document.getElementById('gameStatsPill').style.display = 'none';
+        startCard.style.display = 'none';
+        document.getElementById('btnSwapHands').style.display = 'none';
+        document.getElementById('btnSkeleton').style.display = 'none';
+        document.getElementById('btnAudio').style.display = 'none';
+        document.getElementById('btnCancelCap').style.display = 'inline-block';
+        if (APP_MODE === 'qr') {
+          isMirrored = false;
+          videoLayer.classList.remove('mirrored');
+          document.getElementById('btnMirror').textContent = '🪞 Gương: Tắt';
+          document.getElementById('btnMirror').classList.remove('on');
+          document.getElementById('qrAimBox').style.display = 'flex';
+          document.getElementById('btnCapQr').style.display = 'inline-block';
+          telemetryPill.textContent = '📷 Đưa mã QR (API Key hoặc Link) vào giữa khung rồi bấm Chụp & Quét mã QR';
+        } else {
+          document.getElementById('btnCapPosture').style.display = 'inline-block';
+          document.getElementById('btnCapFree').style.display = 'inline-block';
+          telemetryPill.textContent = '📹 Camera HD kiểu Google Meet — Chụp tư thế học hoặc chụp bất kỳ thứ gì để hỏi AI';
+        }
+      }
+
+      try {
+        if (!IS_SELF_TEST_PREVIEW) {
+          stream = await acquireCameraStream();
+          video.srcObject = stream;
+          await video.play();
+        }
+        errBanner.style.display = 'none';
+        startCard.style.display = isCaptureUi ? 'none' : 'block';
+        if (isCaptureUi) {
+          camDot.classList.add('ready');
+          hudCamStatus.textContent = APP_MODE === 'qr' ? 'Google Meet HD • Sẵn sàng quét QR' : 'Google Meet HD • Camera AI Sẵn Sàng';
+          return;
+        }
+        hudCamStatus.textContent = 'Camera HD sẵn sàng • Đang nạp AI...';
+      } catch (e) {
+        if (isCaptureUi) {
+          const titleEl = startCard.querySelector('h1');
+          const descEl = document.getElementById('startDesc');
+          const chipsEl = startCard.querySelector('.feature-chips');
+          if (titleEl) titleEl.textContent = '📹 Chưa mở được Camera AI';
+          if (descEl) descEl.textContent = 'Hãy đóng app khác đang dùng webcam (nếu có) hoặc bật quyền Camera trong Windows Settings rồi bấm Thử lại.';
+          if (chipsEl) chipsEl.style.display = 'none';
+          btnStartGame.disabled = false;
+          btnStartGame.textContent = '🔄 Thử bật lại Camera';
+          btnStartGame.onclick = () => {
+            startCard.style.display = 'none';
+            initCameraAndModels();
+          };
+          startCard.style.display = 'block';
+        }
+        errBanner.style.display = 'block';
+        errBanner.textContent = 'Không mở được Camera (' + (e.message || e) + '). Hãy cấp quyền Camera trong Windows Settings hoặc đóng app khác đang chiếm cam!';
+        hudCamStatus.textContent = 'Chưa có quyền Camera';
+        if (!IS_SELF_TEST_PREVIEW || isCaptureUi) return;
+      }
+
+      if (IS_SELF_TEST_PREVIEW) {
+        camDot.classList.add('ready');
+        hudCamStatus.textContent = 'Preview Mode Ready';
+        btnStartGame.disabled = false;
+        btnStartGame.textContent = '🎮 Bắt Đầu Thử Thách 5 Phút!';
+        telemetryPill.textContent = 'Preview Mode verified (Camera & AI UI Ready)';
+        return;
+      }
+
+      try {
+        let visionMod;
+        let wasmPath = '/models/wasm';
+        let faceModelPath = '/models/face_landmarker.task';
+        let handModelPath = '/models/hand_landmarker.task';
+        try {
+          visionMod = await import('/models/vision_bundle.mjs');
+        } catch {
+          visionMod = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs');
+          wasmPath = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm';
+          faceModelPath = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+          handModelPath = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+        }
+
+        const { FilesetResolver, FaceLandmarker, HandLandmarker } = visionMod;
+        const fileset = await FilesetResolver.forVisionTasks(wasmPath);
+
+        async function createFace(delegate) {
+          return await FaceLandmarker.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath: faceModelPath, delegate },
+            runningMode: 'VIDEO',
+            numFaces: 1,
+            outputFaceBlendshapes: true
+          });
+        }
+        async function createHand(delegate) {
+          return await HandLandmarker.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath: handModelPath, delegate },
+            runningMode: 'VIDEO',
+            numHands: 2
+          });
+        }
+
+        try {
+          faceLandmarker = await createFace('GPU');
+          handLandmarker = await createHand('GPU');
+        } catch {
+          faceLandmarker = await createFace('CPU');
+          handLandmarker = await createHand('CPU');
+        }
+
+        modelsReady = true;
+        camDot.classList.add('ready');
+        hudCamStatus.textContent = 'Google Meet HD • AI Mặt & Tay Sẵn Sàng';
+        btnStartGame.disabled = false;
+        btnStartGame.textContent = '🎮 Bắt Đầu Thử Thách 5 Phút!';
+      } catch (e) {
+        errBanner.style.display = 'block';
+        errBanner.textContent = 'Lỗi khởi tạo mô hình AI: ' + (e.message || e);
+      }
+    }
+
+    // UI Controls
+    btnStartGame.onclick = () => startCountdownAndPlay();
+    document.getElementById('btnPlayAgain').onclick = () => startCountdownAndPlay();
+    document.getElementById('btnCloseWindow').onclick = () => window.close();
+    btnFinishEarly.onclick = () => finishGameSession(false);
+    document.getElementById('btnCapPosture').onclick = () => submitMeetCapture('posture');
+    document.getElementById('btnCapFree').onclick = () => submitMeetCapture('free');
+    document.getElementById('btnCapQr').onclick = () => submitMeetCapture('qr');
+    document.getElementById('btnCancelCap').onclick = () => {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      window.close();
+    };
+
+    document.getElementById('btnCamToggle').onclick = (e) => {
+      camEnabled = !camEnabled;
+      if (stream) stream.getVideoTracks().forEach(t => t.enabled = camEnabled);
+      e.target.textContent = camEnabled ? '📹 Cam: Bật' : '🚫 Cam: Tắt';
+      e.target.classList.toggle('on', camEnabled);
+      e.target.classList.toggle('danger', !camEnabled);
+    };
+    document.getElementById('btnMirror').onclick = (e) => {
+      isMirrored = !isMirrored;
+      videoLayer.classList.toggle('mirrored', isMirrored);
+      e.target.textContent = isMirrored ? '🪞 Gương: Bật' : '🪞 Gương: Tắt';
+      e.target.classList.toggle('on', isMirrored);
+    };
+    document.getElementById('btnSwapHands').onclick = (e) => {
+      swapHandsManual = !swapHandsManual;
+      e.target.classList.toggle('on', swapHandsManual);
+    };
+    document.getElementById('btnSkeleton').onclick = (e) => {
+      showSkeleton = !showSkeleton;
+      if (!showSkeleton) ctx.clearRect(0, 0, canvas.width, canvas.height);
+      e.target.textContent = showSkeleton ? '✨ Khung AI: Bật' : '✨ Khung AI: Tắt';
+      e.target.classList.toggle('on', showSkeleton);
+    };
+    document.getElementById('btnStudio').onclick = (e) => {
+      studioLight = !studioLight;
+      videoLayer.classList.toggle('studio-light', studioLight);
+      e.target.textContent = studioLight ? '💡 Ánh sáng: Đẹp' : '💡 Ánh sáng: Gốc';
+      e.target.classList.toggle('on', studioLight);
+    };
+    document.getElementById('btnAudio').onclick = (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt';
+      e.target.classList.toggle('on', soundOn);
+    };
+    document.getElementById('btnFullscreen').onclick = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    };
+
+    initCameraAndModels();
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
